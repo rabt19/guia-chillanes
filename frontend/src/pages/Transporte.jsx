@@ -5,6 +5,7 @@ import { Bus } from 'lucide-react';
 
 export default function Transporte() {
   const [turnos, setTurnos] = useState(null);
+  const [error, setError] = useState(false);
   const [origen, setOrigen] = useState('');
   const [destino, setDestino] = useState('');
 
@@ -14,7 +15,10 @@ export default function Transporte() {
     if (destino) p.set('destino', destino);
     const qs = p.toString() ? '?' + p.toString() : '';
     setTurnos(null);
-    api.turnos(qs).then(setTurnos).catch(() => setTurnos([]));
+    setError(false);
+    api.turnos(qs)
+      .then((d) => { setTurnos(d); setError(false); })
+      .catch(() => { setTurnos([]); setError(true); });
   };
   useEffect(() => { cargar(); /* eslint-disable-next-line */ }, []);
 
@@ -33,7 +37,17 @@ export default function Transporte() {
       </div>
       <button className="btn grad block" style={{ marginTop: 10 }} onClick={cargar}>Buscar turnos</button>
 
-      {!turnos ? <Loader /> : Object.keys(grupos).length === 0 ? <Vacio>No hay turnos para esa búsqueda.</Vacio> : (
+      {turnos === null ? (
+        <div style={{ textAlign: 'center', marginTop: 20 }}>
+          <Loader />
+          <p className="muted" style={{ marginTop: 8 }}>Cargando turnos… la primera carga puede tardar unos segundos mientras el servidor inicia.</p>
+        </div>
+      ) : error ? (
+        <Vacio>
+          No se pudo cargar. El servidor puede estar iniciando.
+          <div><button className="btn grad" style={{ marginTop: 10 }} onClick={cargar}>Reintentar</button></div>
+        </Vacio>
+      ) : Object.keys(grupos).length === 0 ? <Vacio>No hay turnos para esa búsqueda.</Vacio> : (
         Object.entries(grupos).map(([ruta, items]) => (
           <div className="ruta" key={ruta}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800 }}><Bus size={18} /> {ruta}</div>
